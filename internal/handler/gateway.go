@@ -193,6 +193,12 @@ func walkReqNode(node any, depth int) error {
 		if err := convertField(v, "roleId", false); err != nil {
 			return err
 		}
+		if err := convertField(v, "menuId", false); err != nil {
+			return err
+		}
+		if err := convertField(v, "areaId", false); err != nil {
+			return err
+		}
 		if err := convertField(v, "roomNumber", false); err != nil {
 			return err
 		}
@@ -340,6 +346,8 @@ func walkNode(node any) {
 		convertInt64Field(v, "parentId")
 		convertInt64Field(v, "userId")
 		convertInt64Field(v, "roleId")
+		convertInt64Field(v, "menuId")
+		convertInt64Field(v, "areaId")
 		convertInt64Field(v, "createdBy")
 		convertInt64Field(v, "updatedBy")
 
