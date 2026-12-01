@@ -40,8 +40,8 @@ func AuthMiddleware() app.HandlerFunc {
 		authorization := string(token)
 
 		// 去除 Bearer 前缀
-		if strings.HasPrefix(authorization, "Bearer ") {
-			authorization = strings.TrimPrefix(authorization, "Bearer ")
+		if after, ok := strings.CutPrefix(authorization, "Bearer "); ok {
+			authorization = after
 		}
 
 		// 3. Redis校验Token有效性

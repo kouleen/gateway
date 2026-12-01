@@ -23,7 +23,11 @@ type Config struct {
 	GitSSHUser       string   // SSH用户名，默认git
 	GitSSHKeyPath    string   // SSH私钥文件路径
 	GitSSHPassphrase string   // SSH私钥口令
+	IDLUpdateChannel string   // IDL热更新发布订阅频道名
 }
+
+// DefaultIDLUpdateChannel IDL热更新默认发布订阅频道
+const DefaultIDLUpdateChannel = "gateway:idl:update"
 
 var GlobalConfig *Config
 
@@ -44,6 +48,7 @@ func LoadConfig() *Config {
 		GitSSHUser:       getEnv("GIT_SSH_USER", ""),
 		GitSSHKeyPath:    getEnv("GIT_SSH_PRIVATE_KEY_PATH", ""),
 		GitSSHPassphrase: getEnv("GIT_SSH_PRIVATE_KEY_PASSPHRASE", ""),
+		IDLUpdateChannel: getEnv("IDL_UPDATE_CHANNEL", DefaultIDLUpdateChannel),
 	}
 	return GlobalConfig
 }

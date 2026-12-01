@@ -1,6 +1,8 @@
 package idlmanager
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -22,6 +24,7 @@ import (
 	gittransport "github.com/go-git/go-git/v5/plumbing/transport"
 	githttp "github.com/go-git/go-git/v5/plumbing/transport/http"
 	gitssh "github.com/go-git/go-git/v5/plumbing/transport/ssh"
+	"github.com/google/uuid"
 	etcd "github.com/kitex-contrib/registry-etcd"
 	"github.com/kouleen/gateway/internal/config"
 	gen "github.com/kouleen/gateway/internal/generic"
@@ -35,6 +38,14 @@ type Manager struct {
 	cfg     *config.Config
 	gitRepo *git.Repository
 	mu      sync.Mutex
+}
+
+// instanceID 本实例唯一标识，发布订阅时用于跳过自己发出的消息
+var instanceID = uuid.NewString()
+
+// InstanceID 返回当前实例ID
+func InstanceID() string {
+	return instanceID
 }
 
 var (
@@ -66,6 +77,9 @@ func InitManager(cfg *config.Config) *Manager {
 		if err := manager.reloadAll(); err != nil {
 			log.Fatalf("first load failed: %v", err)
 		}
+
+		// 订阅热更新事件：多实例部署时，接收其他副本Webhook触发的更新通知
+		go manager.subscribeUpdate(context.Background())
 
 		logger.Infof("IDL manager initialized successfully")
 	})
@@ -409,6 +423,35 @@ func (m *Manager) TriggerUpdate() error {
 		return nil, nil
 	})
 	return err
+}
+
+// subscribeUpdate 订阅IDL热更新频道，收到其他实例发布的事件后触发本地更新；
+// 订阅连接由go-redis自动重连，Channel()关闭后本协程退出
+func (m *Manager) subscribeUpdate(ctx context.Context) {
+	channel := m.cfg.IDLUpdateChannel
+	pubSub, err := middleware.Subscribe(ctx, channel)
+	if err != nil {
+		logger.Errorf("subscribe channel %s failed: %v", channel, err)
+		return
+	}
+	defer pubSub.Close()
+
+	for msg := range pubSub.Channel() {
+		var event middleware.UpdateEvent
+		if err := json.Unmarshal([]byte(msg.Payload), &event); err != nil {
+			logger.Warnf("unmarshal update event failed: %v, payload=%s", err, msg.Payload)
+			continue
+		}
+		// 跳过自己发布的消息，避免重复reload
+		if event.InstanceID == "" || event.InstanceID == instanceID {
+			continue
+		}
+		logger.Infof("received IDL update event from instance=%s", event.InstanceID)
+		if err := m.TriggerUpdate(); err != nil {
+			logger.Errorf("subscribed IDL update failed: %v", err)
+		}
+	}
+	logger.Warnf("IDL update subscription on channel %s exited", channel)
 }
 
 // GetManager 获取全局实例

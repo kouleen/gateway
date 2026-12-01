@@ -19,6 +19,7 @@ services:
       - REDIS_ADDR=${REDIS_ADDR}
       - REDIS_PASSWORD=${REDIS_PASSWORD}
       - REDIS_DB=${REDIS_DB}
+      - IDL_UPDATE_CHANNEL=${IDL_UPDATE_CHANNEL}
     volumes:
       - /root/.ssh:/root/.ssh:ro
     networks:
