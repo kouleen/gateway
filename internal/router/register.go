@@ -9,6 +9,7 @@ import (
 func RegisterRoutes(h *server.Hertz) {
 	apiGroup := h.Group("/api")
 	{
+		apiGroup.GET("/address/get", handler.GetAddress)
 		// Webhook入口
 		apiGroup.GET("/webhook/update", handler.WebhookUpdate)
 

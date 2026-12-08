@@ -5,7 +5,9 @@ services:
     ports:
       - "8887:80"
     networks:
-      - live-h5-internal
+      - etcd-internal
+      - mysql-internal
+      - redis-internal
   gateway:
     image: ghcr.io/kouleen/gateway:latest
     container_name: gateway
@@ -283,6 +285,3 @@ networks:
     external: true
   redis-internal:
     external: true
-  live-h5-internal:
-    driver: bridge
-    name: live-h5-internal
