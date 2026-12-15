@@ -2,6 +2,8 @@ package idlmanager
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -349,7 +351,7 @@ func (m *Manager) reloadAll() error {
 	middleware.ReplaceWhitelistPaths(pathCfg.WhitePaths)
 
 	// 2. 复用etcd解析器
-	resolver, err := etcd.NewEtcdResolver(m.cfg.EtcdEndpoints)
+	resolver, err := etcd.NewEtcdResolver(m.cfg.EtcdEndpoints, etcdOpts(m.cfg)...)
 	if err != nil {
 		return fmt.Errorf("init etcd resolver failed: %w", err)
 	}
@@ -405,6 +407,71 @@ func (m *Manager) reloadAll() error {
 
 	logger.Infof("reload completed, total services: %d, total routes: %d", len(svcCfg.Servers), len(newRouteTable))
 	return nil
+}
+
+// etcdOpts 汇总 etcd 客户端选项（鉴权 + TLS），server 注册与 client 解析共用。
+func etcdOpts(cfg *config.Config) []etcd.Option {
+	opts := etcdAuthOpts(cfg.EtcdUsername, cfg.EtcdPassword)
+	if o := etcdTLSOpt(cfg.EtcdCaFile, cfg.EtcdCertFile, cfg.EtcdKeyFile, cfg.EtcdServerName); o != nil {
+		opts = append(opts, o)
+	}
+	return opts
+}
+
+// etcdAuthOpts 返回 etcd 鉴权选项：
+// ETCD_USERNAME、ETCD_PASSWORD 同时非空时启用用户名密码鉴权；
+// 都为空时走匿名连接（对端未开启鉴权）；只配其中一个直接报错，避免静默降级成匿名。
+func etcdAuthOpts(username, password string) []etcd.Option {
+	switch {
+	case username == "" && password == "":
+		return nil
+	case username == "" || password == "":
+		log.Fatal("ETCD_USERNAME and ETCD_PASSWORD must be set together")
+	}
+	return []etcd.Option{etcd.WithAuthOpt(username, password)}
+}
+
+// etcdTLSOpt 按环境变量构建 etcd TLS 选项：
+//   - ETCD_TLS_CA：CA 证书路径，用于校验服务端；为空则用系统根证书
+//   - ETCD_TLS_CERT / ETCD_TLS_KEY：客户端证书与私钥路径，成对配置即启用 mTLS
+//   - ETCD_TLS_SERVER_NAME：可选，覆盖证书校验使用的域名（endpoint 是 IP 时用）
+//
+// CA、CERT、KEY 全为空时返回 nil，走明文连接。
+// 不复用 registry-etcd 的 WithTLSOpt，因为它强制要求客户端证书，单向上 TLS 会静默跳过。
+func etcdTLSOpt(caFile, certFile, keyFile, serverName string) etcd.Option {
+	if caFile == "" && certFile == "" && keyFile == "" {
+		return nil
+	}
+	if (certFile == "") != (keyFile == "") {
+		log.Fatal("ETCD_TLS_CERT and ETCD_TLS_KEY must be set together")
+	}
+
+	tlsCfg := &tls.Config{
+		MinVersion: tls.VersionTLS12,
+		ServerName: serverName,
+	}
+	if caFile != "" {
+		caPEM, err := os.ReadFile(caFile)
+		if err != nil {
+			log.Fatalf("read etcd tls ca failed: %v", err)
+		}
+		pool := x509.NewCertPool()
+		if !pool.AppendCertsFromPEM(caPEM) {
+			log.Fatalf("parse etcd tls ca failed: %s", caFile)
+		}
+		tlsCfg.RootCAs = pool
+	}
+	if certFile != "" {
+		cert, err := tls.LoadX509KeyPair(certFile, keyFile)
+		if err != nil {
+			log.Fatalf("load etcd tls cert failed: %v", err)
+		}
+		tlsCfg.Certificates = []tls.Certificate{cert}
+	}
+
+	return func(cfg *etcd.Config) {
+		cfg.EtcdConfig.TLS = tlsCfg
+	}
 }
 
 // TriggerUpdate 触发更新（带并发防护）

@@ -11,6 +11,12 @@ import (
 type Config struct {
 	ListenAddr       string   // 网关监听地址
 	EtcdEndpoints    []string // etcd地址列表
+	EtcdUsername     string   // etcd用户名
+	EtcdPassword     string   // etcd密码
+	EtcdCaFile       string   // CA 证书路径，用于校验服务端；为空则用系统根证书
+	EtcdCertFile     string   // 客户端证书与私钥路径，成对配置即启用 mTLS
+	EtcdKeyFile      string   // 客户端证书与私钥路径，成对配置即启用 mTLS
+	EtcdServerName   string   // 可选，覆盖证书校验使用的域名（endpoint 是 IP 时用）
 	WebhookSecret    string   // Webhook签名密钥
 	RedisAddr        string   // Redis地址
 	RedisPassword    string   // Redis密码
@@ -36,6 +42,12 @@ func LoadConfig() *Config {
 	GlobalConfig = &Config{
 		ListenAddr:       getEnv("LISTEN_ADDR", ":8888"),
 		EtcdEndpoints:    strings.Split(getEnv("ETCD_ENDPOINTS", "etcd:2379"), ","),
+		EtcdUsername:     getEnv("ETCD_USERNAME", ""),
+		EtcdPassword:     getEnv("ETCD_PASSWORD", ""),
+		EtcdCaFile:       getEnv("ETCD_CA_FILE", ""),
+		EtcdCertFile:     getEnv("ETCD_CERT_FILE", ""),
+		EtcdKeyFile:      getEnv("ETCD_KEY_FILE", ""),
+		EtcdServerName:   getEnv("ETCD_SERVER_NAME", ""),
 		IDLRepoURL:       getEnv("IDL_REPO_URL", ""),
 		IDLRepoBranch:    getEnv("IDL_REPO_BRANCH", ""),
 		IDLLocalPath:     getEnv("IDL_LOCAL_PATH", "idl"),
