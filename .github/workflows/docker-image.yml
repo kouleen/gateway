@@ -143,6 +143,12 @@ jobs:
             },
             "envList": [
                 "ETCD_ENDPOINTS=${{ secrets.ETCD_ENDPOINTS }}",
+                "ETCD_USERNAME=${{ secrets.ETCD_USERNAME }}",
+                "ETCD_PASSWORD=${{ secrets.ETCD_PASSWORD }}",
+                "ETCD_CA_FILE=${{ secrets.ETCD_CA_FILE }}",
+                "ETCD_CERT_FILE=${{ secrets.ETCD_CERT_FILE }}",
+                "ETCD_KEY_FILE=${{ secrets.ETCD_KEY_FILE }}",
+                "ETCD_SERVER_NAME=${{ secrets.ETCD_SERVER_NAME }}",
                 "GIT_AUTH_PASSWORD=${{ secrets.GIT_AUTH_PASSWORD }}",
                 "GIT_AUTH_USER=${{ secrets.GIT_AUTH_USER }}",
                 "GIT_SSH_PRIVATE_KEY_PASSPHRASE=${{ secrets.GIT_SSH_PRIVATE_KEY_PASSPHRASE }}",
