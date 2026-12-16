@@ -1,6 +1,6 @@
 services:
   live-h5:
-    image: registry.kouleen.cn/kouleen/live-h5:latest
+    image: ghcr.io/kouleen/live-h5:latest
     container_name: live-h5
     ports:
       - "8887:80"
@@ -9,7 +9,7 @@ services:
       - mysql-internal
       - redis-internal
   gateway:
-    image: registry.kouleen.cn/kouleen/gateway:latest
+    image: ghcr.io/kouleen/gateway:latest
     container_name: gateway
     ports:
       - "8888:8888"
@@ -33,7 +33,7 @@ services:
       - redis-internal
 
   user-center:
-    image: registry.kouleen.cn/kouleen/user-center:latest
+    image: ghcr.io/kouleen/user-center:latest
     container_name: user-center
     environment:
       - ETCD_ENDPOINTS=${ETCD_ENDPOINTS}
@@ -63,7 +63,7 @@ services:
       - redis-internal
 
   system-center:
-    image: registry.kouleen.cn/kouleen/system-center:latest
+    image: ghcr.io/kouleen/system-center:latest
     container_name: system-center
     environment:
       - ETCD_ENDPOINTS=${ETCD_ENDPOINTS}
@@ -97,7 +97,7 @@ services:
       - redis-internal
 
   room-center:
-    image: registry.kouleen.cn/kouleen/room-center:latest
+    image: ghcr.io/kouleen/room-center:latest
     container_name: room-center
     environment:
       - ETCD_ENDPOINTS=${ETCD_ENDPOINTS}
@@ -128,7 +128,7 @@ services:
 
 
   workflow-center:
-    image: registry.kouleen.cn/kouleen/workflow-center:latest
+    image: ghcr.io/kouleen/workflow-center:latest
     container_name: workflow-center
     environment:
       - ETCD_ENDPOINTS=${ETCD_ENDPOINTS}
@@ -161,7 +161,7 @@ services:
       - redis-internal
 
   payment-center:
-    image: registry.kouleen.cn/kouleen/payment-center:latest
+    image: ghcr.io/kouleen/payment-center:latest
     container_name: payment-center
     environment:
       - ETCD_ENDPOINTS=${ETCD_ENDPOINTS}
@@ -191,7 +191,7 @@ services:
       - redis-internal
 
   guild-center:
-    image: registry.kouleen.cn/kouleen/guild-center:latest
+    image: ghcr.io/kouleen/guild-center:latest
     container_name: guild-center
     environment:
       - ETCD_ENDPOINTS=${ETCD_ENDPOINTS}
@@ -221,7 +221,7 @@ services:
       - redis-internal
 
   gift-center:
-    image: registry.kouleen.cn/kouleen/gift-center:latest
+    image: ghcr.io/kouleen/gift-center:latest
     container_name: gift-center
     environment:
       - ETCD_ENDPOINTS=${ETCD_ENDPOINTS}
@@ -251,7 +251,7 @@ services:
       - redis-internal
 
   stream-center:
-    image: registry.kouleen.cn/kouleen/stream-center:latest
+    image: ghcr.io/kouleen/stream-center:latest
     container_name: stream-center
     environment:
       - ETCD_ENDPOINTS=${ETCD_ENDPOINTS}

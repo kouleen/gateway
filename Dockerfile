@@ -1,4 +1,4 @@
-FROM golang:1.25 AS builder
+FROM kouleen/golang:1.25 AS builder
 # 设置工作目录
 WORKDIR /app
 # 复制 go.mod 和 go.sum 文件，提前下载依赖
@@ -12,7 +12,7 @@ COPY . .
 RUN CGO_ENABLED=0 go build -o gateway ./main.go
 
 # 第二阶段：创建轻量级运行时镜像
-FROM alpine:latest
+FROM kouleen/alpine:latest
 LABEL authors="kouleen.china@gmail.com"
 RUN apk add --no-cache tzdata && rm -rf /var/cache/apk/*
 
