@@ -1,6 +1,6 @@
 services:
   gateway:
-    image: registry.cn-hangzhou.aliyuncs.com/kouleen/gateway:latest
+    image: ghcr.io/kouleen/gateway:latest
     container_name: gateway
     ports:
       - "8888:8888"
