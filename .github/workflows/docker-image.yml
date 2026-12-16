@@ -39,6 +39,7 @@ jobs:
           file: ./Dockerfile
           push: true # 构建完成自动推送
           tags: registry.cn-hangzhou.aliyuncs.com/${{ github.repository_owner }}/${{ github.event.repository.name }}:latest
+          outputs: type=docker,push=true
         #run: docker build . --file Dockerfile --tag my-image-name:$(date +%s)
 
         # 仅构建失败时，赋值失败阶段+备注到环境变量
