@@ -29,14 +29,16 @@ jobs:
           username: ${{ github.repository_owner }}
           password: ${{ secrets.DOCKER_ALI_PWD }}
 
-      # 构建镜像并推送到 
+      # 构建镜像并推送到 registry.cn-hangzhou.aliyuncs.com
       - name: Build and push Docker image
         id: docker_build
+        timeout-minutes: 20 # 跨境推送偶发卡住时避免占满 6 小时
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ./Dockerfile
           push: true # 构建完成自动推送
+          provenance: false # 不额外推送 attestation 清单，阿里云个人版对 OCI index 支持一般
           tags: registry.cn-hangzhou.aliyuncs.com/${{ github.repository_owner }}/${{ github.event.repository.name }}:latest
         #run: docker build . --file Dockerfile --tag my-image-name:$(date +%s)
 
