@@ -29,6 +29,12 @@ func AuthMiddleware() app.HandlerFunc {
 		if token == nil || string(token) == "" {
 			token = c.GetHeader("X-Token")
 		}
+		// 浏览器 EventSource 不支持自定义请求头，SSE 路径允许从 query 读取 token
+		if (token == nil || string(token) == "") && strings.HasPrefix(string(path), "/api/sse") {
+			if queryToken := c.Query("token"); queryToken != "" {
+				token = []byte(queryToken)
+			}
+		}
 		if token == nil || string(token) == "" {
 			c.JSON(consts.StatusOK, map[string]interface{}{
 				"code":    consts.StatusUnauthorized,

@@ -30,10 +30,14 @@ type Config struct {
 	GitSSHKeyPath    string   // SSH私钥文件路径
 	GitSSHPassphrase string   // SSH私钥口令
 	IDLUpdateChannel string   // IDL热更新发布订阅频道名
+	SSERedisChannel  string   // SSE 推送发布订阅频道名
 }
 
 // DefaultIDLUpdateChannel IDL热更新默认发布订阅频道
 const DefaultIDLUpdateChannel = "gateway:idl:update"
+
+// DefaultSSERedisChannel SSE 推送默认发布订阅频道
+const DefaultSSERedisChannel = "gateway:sse:push"
 
 var GlobalConfig *Config
 
@@ -61,6 +65,7 @@ func LoadConfig() *Config {
 		GitSSHKeyPath:    getEnv("GIT_SSH_PRIVATE_KEY_PATH", ""),
 		GitSSHPassphrase: getEnv("GIT_SSH_PRIVATE_KEY_PASSPHRASE", ""),
 		IDLUpdateChannel: getEnv("IDL_UPDATE_CHANNEL", DefaultIDLUpdateChannel),
+		SSERedisChannel:  getEnv("SSE_REDIS_CHANNEL", DefaultSSERedisChannel),
 	}
 	return GlobalConfig
 }

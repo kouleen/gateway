@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"time"
 
 	"github.com/cloudwego/hertz/pkg/app/middlewares/server/recovery"
@@ -10,8 +11,9 @@ import (
 	"github.com/hertz-contrib/logger/accesslog"
 	"github.com/kouleen/gateway/internal/config"
 	"github.com/kouleen/gateway/internal/idlmanager"
-	middleware2 "github.com/kouleen/gateway/internal/middleware"
+	"github.com/kouleen/gateway/internal/middleware"
 	"github.com/kouleen/gateway/internal/router"
+	"github.com/kouleen/gateway/internal/sse"
 )
 
 func main() {
@@ -19,7 +21,10 @@ func main() {
 	cfg := config.LoadConfig()
 
 	// 2. 初始化Redis
-	middleware2.InitRedis(cfg.RedisAddr, cfg.RedisPassword, cfg.RedisDB)
+	middleware.InitRedis(cfg.RedisAddr, cfg.RedisPassword, cfg.RedisDB)
+
+	// 2.1 订阅 SSE 推送频道，向本实例的长连接扇出
+	sse.Start(context.Background(), cfg.SSERedisChannel)
 
 	// 3. 初始化IDL管理器（克隆仓库+加载客户端+启动热更新能力）
 	idlmanager.InitManager(cfg)
@@ -40,7 +45,7 @@ func main() {
 		MaxAge:          12 * time.Hour,
 	}))
 
-	h.Use(middleware2.AuthMiddleware()) // 鉴权中间件
+	h.Use(middleware.AuthMiddleware()) // 鉴权中间件
 
 	// 6. 注册路由
 	router.RegisterRoutes(h)

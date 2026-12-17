@@ -10,6 +10,8 @@ func RegisterRoutes(h *server.Hertz) {
 	apiGroup := h.Group("/api")
 	{
 		apiGroup.GET("/address/get", handler.GetAddress)
+		// SSE 长连接（事件由 Redis 频道推送）
+		apiGroup.GET("/sse/subscribe", handler.SSEHandler)
 		// Webhook入口
 		apiGroup.GET("/webhook/update", handler.WebhookUpdate)
 

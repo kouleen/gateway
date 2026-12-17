@@ -19,5 +19,4 @@ func GetAddress(ctx context.Context, c *app.RequestContext) {
 		"message": consts.StatusMessage(consts.StatusOK),
 		"traceId": newUUID.String(),
 	})
-	return
 }
