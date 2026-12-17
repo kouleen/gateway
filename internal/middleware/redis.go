@@ -37,6 +37,12 @@ func InitRedis(addr, password string, db int) {
 	log.Println("redis initialized successfully")
 }
 
+// GetRedisClient 返回全局 Redis 客户端，未初始化时返回 nil。
+// 供 SSE presence 等需要直接操作 Redis 数据结构的模块使用。
+func GetRedisClient() *redis.Client {
+	return redisClient
+}
+
 // GetUserIdByToken 根据Token查询用户ID
 // Key约定：auth:token:{token}  value: 用户ID
 func GetUserIdByToken(ctx context.Context, token string) (string, error) {

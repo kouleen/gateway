@@ -28,6 +28,8 @@ func SSEHandler(ctx context.Context, c *app.RequestContext) {
 	}
 
 	sub := sse.DefaultHub.Subscribe(userID)
+	// 建连即续期，保证在线名单秒级可见，不必等第一个 20s 心跳
+	sse.TouchPresenceNow(userID)
 
 	pr, pw := io.Pipe()
 	c.SetStatusCode(consts.StatusOK)
@@ -66,6 +68,37 @@ func SSEHandler(ctx context.Context, c *app.RequestContext) {
 			}
 		}
 	}()
+}
+
+// OnlineUsersHandler 返回当前全局在线用户 ID 列表（Redis presence ZSET 时间窗口内）。
+// 仅返回 ID，昵称/头像等资料由前端通过用户分页接口的 userIdList 批量补齐。
+func OnlineUsersHandler(ctx context.Context, c *app.RequestContext) {
+	if _, ok := metainfo.GetPersistentValue(ctx, "x-user-id"); !ok {
+		c.JSON(consts.StatusUnauthorized, map[string]interface{}{
+			"code":    consts.StatusUnauthorized,
+			"message": "Unauthorized",
+		})
+		return
+	}
+
+	ids, err := sse.OnlineUserIDs(ctx)
+	if err != nil {
+		c.JSON(consts.StatusInternalServerError, map[string]interface{}{
+			"code":    consts.StatusInternalServerError,
+			"message": "query online users failed",
+		})
+		return
+	}
+	if ids == nil {
+		ids = []string{}
+	}
+	c.JSON(consts.StatusOK, map[string]interface{}{
+		"code": consts.StatusOK,
+		"data": map[string]interface{}{
+			"total":   len(ids),
+			"userIds": ids,
+		},
+	})
 }
 
 // writeSSEEvent 按 SSE 规范写出一条事件，data 按行拆分。

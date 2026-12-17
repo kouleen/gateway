@@ -14,6 +14,8 @@ import (
 const (
 	// subscriberBuffer 单个连接的待发送事件缓冲，超过说明客户端消费过慢
 	subscriberBuffer = 64
+	// presenceTouchInterval 在线状态续期间隔，与 handler 的心跳间隔保持一致
+	presenceTouchInterval = 20 * time.Second
 )
 
 // PushMessage 是发布到 Redis 频道的推送消息体。
@@ -159,7 +161,7 @@ func (h *Hub) Consume(ctx context.Context, channel string) error {
 	}
 }
 
-// Start 后台消费 Redis 频道，异常退出后每 5 秒重试。
+// Start 后台消费 Redis 频道，异常退出后每 5 秒重试；同时启动在线状态续期。
 func Start(ctx context.Context, channel string) {
 	go func() {
 		for {
@@ -172,6 +174,40 @@ func Start(ctx context.Context, channel string) {
 			case <-ctx.Done():
 				return
 			case <-time.After(5 * time.Second):
+			}
+		}
+	}()
+	startPresenceLoop(ctx)
+}
+
+// startPresenceLoop 每 20s 批量续期本实例所有在线用户，每 60s 清理一次过期成员。
+// 不在断开时 ZREM：同一用户可能在其他副本/标签页仍有连接，交给时间窗口自然过期。
+func startPresenceLoop(ctx context.Context) {
+	go func() {
+		touchTicker := time.NewTicker(presenceTouchInterval)
+		defer touchTicker.Stop()
+		cleanTicker := time.NewTicker(60 * time.Second)
+		defer cleanTicker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-touchTicker.C:
+				ids := DefaultHub.LocalUserIDs()
+				if len(ids) == 0 {
+					continue
+				}
+				touchCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+				if err := TouchPresence(touchCtx, ids); err != nil {
+					log.Printf("sse presence touch failed: %v", err)
+				}
+				cancel()
+			case <-cleanTicker.C:
+				cleanCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+				if err := CleanPresence(cleanCtx); err != nil {
+					log.Printf("sse presence clean failed: %v", err)
+				}
+				cancel()
 			}
 		}
 	}()

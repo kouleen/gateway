@@ -255,12 +255,19 @@ func walkReqNode(node any, depth int) error {
 	return nil
 }
 
-// ExpandBracketKey 把 params[beginTime] 扁平key展开成嵌套map
-// 输入: {"params[beginTime]":"xxx"}
-// 输出: {"params": {"beginTime":"xxx"}}
+// ExpandBracketKey 把 params[beginTime] 扁平key展开成嵌套map，
+// 数字下标（如 userIdList[0]、userIdList[1]）展开成有序切片，以匹配 thrift list 字段。
+// 输入: {"params[beginTime]":"xxx", "userIdList[0]":"1","userIdList[1]":"2"}
+// 输出: {"params": {"beginTime":"xxx"}, "userIdList": ["1","2"]}
 func ExpandBracketKey(m map[string]interface{}) error {
 	temp := make(map[string]interface{})
 	var delKeys []string
+
+	type bracketKV struct {
+		sub string
+		val interface{}
+	}
+	groups := make(map[string][]bracketKV)
 	for k, val := range m {
 		// 匹配 xxx[yyy]
 		re := regexp.MustCompile(`^(.+)\[(.+)]$`)
@@ -271,20 +278,42 @@ func ExpandBracketKey(m map[string]interface{}) error {
 		delKeys = append(delKeys, k)
 		rootKey := matches[1]
 		subKey := matches[2]
-
-		var rootMap map[string]interface{}
-		if exist, ok := temp[rootKey]; ok {
-			rootMap, ok = exist.(map[string]interface{})
-			if !ok {
-				return fmt.Errorf("key %s already exists and not a map", rootKey)
-			}
-		} else {
-			rootMap = make(map[string]interface{})
-			temp[rootKey] = rootMap
-		}
-		rootMap[subKey] = val
+		groups[rootKey] = append(groups[rootKey], bracketKV{sub: subKey, val: val})
 	}
-	// 删除旧扁平key，合并新嵌套map
+
+	for rootKey, items := range groups {
+		// 全部子键都是非负整数下标时，按数组处理
+		maxIdx := -1
+		allNumeric := true
+		for _, it := range items {
+			idx, err := strconv.Atoi(it.sub)
+			if err != nil || idx < 0 {
+				allNumeric = false
+				break
+			}
+			if idx > maxIdx {
+				maxIdx = idx
+			}
+		}
+
+		if allNumeric {
+			arr := make([]interface{}, maxIdx+1)
+			for _, it := range items {
+				idx, _ := strconv.Atoi(it.sub)
+				arr[idx] = it.val
+			}
+			temp[rootKey] = arr
+			continue
+		}
+
+		rootMap := make(map[string]interface{})
+		for _, it := range items {
+			rootMap[it.sub] = it.val
+		}
+		temp[rootKey] = rootMap
+	}
+
+	// 删除旧扁平key，合并新嵌套结构
 	for _, dk := range delKeys {
 		delete(m, dk)
 	}
