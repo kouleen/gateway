@@ -199,7 +199,13 @@ func walkReqNode(node any, depth int) error {
 		if err := convertField(v, "areaId", false); err != nil {
 			return err
 		}
+		if err := convertField(v, "guildNumber", false); err != nil {
+			return err
+		}
 		if err := convertField(v, "roomNumber", false); err != nil {
+			return err
+		}
+		if err := convertField(v, "guildType", true); err != nil {
 			return err
 		}
 		if err := convertField(v, "roomType", true); err != nil {
