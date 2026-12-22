@@ -325,17 +325,35 @@ func (m *Manager) ForceReClone() error {
 
 // reloadAll 重新加载所有客户端和路由
 func (m *Manager) reloadAll() error {
-	// 1. 读取配置文件
-	servicesPath := filepath.Join(m.cfg.IDLLocalPath, "/gateway/services.yaml")
-	servicesData, err := os.ReadFile(servicesPath)
+	servicesDir := filepath.Join(m.cfg.IDLLocalPath, "/gateway/services")
+	pattern := filepath.Join(servicesDir, "*service.yml")
+	matches, err := filepath.Glob(pattern)
 	if err != nil {
-		return fmt.Errorf("read services.yaml failed: %w", err)
+		return fmt.Errorf("glob service files failed: %w", err)
 	}
-
+	if len(matches) == 0 {
+		return fmt.Errorf("no service yaml file found in %s", servicesDir)
+	}
 	var svcCfg config.ServersConfig
-	if err = yaml.Unmarshal(servicesData, &svcCfg); err != nil {
-		return fmt.Errorf("parse services.yaml failed: %w", err)
+	for _, servicePath := range matches {
+		serviceData, err := os.ReadFile(servicePath)
+		if err != nil {
+			return fmt.Errorf("read services file %s failed: %w", servicePath, err)
+		}
+		if err = yaml.Unmarshal(serviceData, &svcCfg); err != nil {
+			return fmt.Errorf("parse services.yaml failed: %w", err)
+		}
 	}
+	// 1. 读取配置文件
+	//servicesPath := filepath.Join(m.cfg.IDLLocalPath, "/gateway/services.yaml")
+	//servicesData, err := os.ReadFile(servicesPath)
+	//if err != nil {
+	//	return fmt.Errorf("read services.yaml failed: %w", err)
+	//}
+	//
+	//if err = yaml.Unmarshal(servicesData, &svcCfg); err != nil {
+	//	return fmt.Errorf("parse services.yaml failed: %w", err)
+	//}
 
 	whitePath := filepath.Join(m.cfg.IDLLocalPath, "/gateway/white-path.yaml")
 	whiteData, err := os.ReadFile(whitePath)
