@@ -199,6 +199,12 @@ func walkReqNode(node any, depth int) error {
 		if err := convertField(v, "areaId", false); err != nil {
 			return err
 		}
+		if err := convertField(v, "guildId", false); err != nil {
+			return err
+		}
+		if err := convertField(v, "memberId", false); err != nil {
+			return err
+		}
 		if err := convertField(v, "guildNumber", false); err != nil {
 			return err
 		}
@@ -212,6 +218,15 @@ func walkReqNode(node any, depth int) error {
 			return err
 		}
 		if err := convertField(v, "ioType", true); err != nil {
+			return err
+		}
+		if err := convertField(v, "role", true); err != nil {
+			return err
+		}
+		if err := convertField(v, "beforeRole", true); err != nil {
+			return err
+		}
+		if err := convertField(v, "afterRole", true); err != nil {
 			return err
 		}
 		if err := convertField(v, "status", true); err != nil {
