@@ -205,6 +205,9 @@ func walkReqNode(node any, depth int) error {
 		if err := convertField(v, "memberId", false); err != nil {
 			return err
 		}
+		if err := convertField(v, "categoryId", false); err != nil {
+			return err
+		}
 		if err := convertField(v, "guildNumber", false); err != nil {
 			return err
 		}
@@ -227,6 +230,9 @@ func walkReqNode(node any, depth int) error {
 			return err
 		}
 		if err := convertField(v, "afterRole", true); err != nil {
+			return err
+		}
+		if err := convertField(v, "workflowStatus", true); err != nil {
 			return err
 		}
 		if err := convertField(v, "status", true); err != nil {
@@ -394,6 +400,7 @@ func walkNode(node any) {
 		// v 已经是map，这里 v 不可能是nil map（类型断言成功时map非nil）
 		convertInt64Field(v, "id")
 		convertInt64Field(v, "parentId")
+		convertInt64Field(v, "categoryId")
 		convertInt64Field(v, "userId")
 		convertInt64Field(v, "roleId")
 		convertInt64Field(v, "menuId")
