@@ -20,25 +20,43 @@ jobs:
         id: setup_docker
         uses: docker/setup-buildx-action@v3
 
-      # 登录Dockerghcr.io
+      # 登录Docker ghcr.io
       - name: Login to ghcr.io
-        id: docker_login
+        id: docker_login_ghcr
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # 登录Docker docker hub
+      - name: Login to docker hub
+        id: docker_login_hub
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
       # 构建镜像并推送到 ghcr.io
-      - name: Build and push Docker image
-        id: docker_build
+      - name: Build and push ghcr.io Docker image
+        id: docker_build_ghcr
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ./Dockerfile
           push: true # 构建完成自动推送
           tags: ghcr.io/${{ github.repository_owner }}/${{ github.event.repository.name }}:latest
-        #run: docker build . --file Dockerfile --tag my-image-name:$(date +%s)
+
+      # 构建镜像并推送到 hub
+      - name: Build and push hub Docker image
+        id: docker_build_hub
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true # 构建完成自动推送
+          tags: ${{ github.repository_owner }}/${{ github.event.repository.name }}:latest
 
         # 仅构建失败时，赋值失败阶段+备注到环境变量
       - name: Set Fail Info Env
@@ -49,11 +67,16 @@ jobs:
             echo "fail_msg=actions/checkout拉取代码失败" >> $GITHUB_ENV
           elif [[ "${{ steps.setup_docker.outcome }}" == "failure" ]]; then
             echo "fail_msg=buildx工具初始化失败" >> $GITHUB_ENV
-          elif [[ "${{ steps.docker_login.outcome }}" == "failure" ]]; then
-            echo "fail_msg=Docker账号密码密钥错误，登录仓库失败" >> $GITHUB_ENV
-          elif [[ "${{ steps.docker_build.outcome }}" == "failure" ]]; then
-            echo "fail_stage=Docker镜像构建推送" >> $GITHUB_ENV
-            echo "fail_msg=Docker镜像构建推送失败" >> $GITHUB_ENV
+          elif [[ "${{ steps.docker_login_ghcr.outcome }}" == "failure" ]]; then
+            echo "fail_msg=Docker ghcr账号密码密钥错误，登录仓库失败" >> $GITHUB_ENV
+          elif [[ "${{ steps.docker_login_hub.outcome }}" == "failure" ]]; then
+            echo "fail_msg=Docker hub 账号密码密钥错误，登录仓库失败" >> $GITHUB_ENV
+          elif [[ "${{ steps.docker_build_ghcr.outcome }}" == "failure" ]]; then
+            echo "fail_stage=Docker ghcr镜像构建推送" >> $GITHUB_ENV
+            echo "fail_msg=Docker ghcr镜像构建推送失败" >> $GITHUB_ENV
+          elif [[ "${{ steps.docker_build_hub.outcome }}" == "failure" ]]; then
+            echo "fail_stage=Docker hub镜像构建推送" >> $GITHUB_ENV
+            echo "fail_msg=Docker hub镜像构建推送失败" >> $GITHUB_ENV
           else
             echo "fail_msg=流水线未发现异常" >> $GITHUB_ENV
           fi
@@ -65,7 +88,7 @@ jobs:
           -H "Content-Type: application/json" \
           -d '{
             "runId": "${{ github.run_id }}",
-            "imageName": "registry.kouleen.cn/${{ github.repository_owner }}/${{ github.event.repository.name }}:latest",
+            "imageName": "${{ github.repository_owner }}/${{ github.event.repository.name }}:latest",
             "containerName": "${{ github.event.repository.name }}",
             "branch": "${{ github.ref_name }}",
             "repo": "${{ github.repository }}",
